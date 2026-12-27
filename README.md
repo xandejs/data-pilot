@@ -70,6 +70,3 @@ pytest
 ```
 
 Os testes usam um modelo simulado, sem chave e sem internet.
-
-No GitHub, os testes rodam a cada envio (aba **Actions**).
-
