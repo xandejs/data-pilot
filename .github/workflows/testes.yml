@@ -1,4 +1,3 @@
-
 name: Testes
 on: [push, pull_request, workflow_dispatch]
 permissions:
@@ -13,3 +12,18 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: pytest
+      - name: Chat com o modelo real
+        if: github.event_name != 'pull_request'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          python - <<'PY'
+          from agente import responder
+          from preparo import carregar
+
+          df = carregar()
+          texto, chamadas = responder(df, [{"role": "user", "content": "Qual a receita total?"}])
+          print(texto)
+          print(chamadas)
+          assert any(c["ferramenta"] == "receita_total" for c in chamadas), "O modelo não usou receita_total"
+          PY
