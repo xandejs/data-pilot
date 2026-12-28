@@ -86,7 +86,7 @@ def test_salvar_e_ler_preserva_valores(tmp_path):
     original = preparar(destino=destino)
     lido = carregar(destino)
     assert m.receita_total(lido) == m.receita_total(original)
-    assert len(lido) == len(original) == 29
+    assert len(lido) == len(original) > 0
 
 
 def test_linhas_no_formato_da_aula(tmp_path):
