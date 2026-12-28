@@ -2,7 +2,7 @@
 
 Painel de vendas em Python que também conversa: você pergunta em português e a IA responde com as métricas que o código calculou. O Python calcula, a IA só explica.
 
-!![Painel de vendas](docs/painel.png)
+![Painel de vendas](docs/painel.png)
 ![Conversa](docs/conversa.png)
 
 ## Como funciona
