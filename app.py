@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 import metricas as m
 from agente import ErroDoModelo, responder
-from preparo import carregar, preparar
+from preprocess import carregar, preparar
 
 load_dotenv()
 st.set_page_config(page_title="Data Pilot", page_icon="📊", layout="wide")
@@ -19,7 +19,7 @@ def dados():
 
 def painel(df):
     st.title("📊 Painel de vendas")
-    st.caption("Base fictícia. Considera só pedidos concluídos, exceto a taxa de cancelamento.")
+    st.caption("Amostra de 30 pedidos da aula. Considera só pedidos concluídos, exceto a taxa de cancelamento.")
     escolha = st.selectbox("Categoria", ["Todas", *sorted(df["categoria"].unique())])
     recorte = m.filtrar(df, categoria=None if escolha == "Todas" else escolha)
 
@@ -27,11 +27,13 @@ def painel(df):
         ("Receita total", m.reais(m.receita_total(recorte))),
         ("Pedidos", f"{m.total_pedidos(recorte):,}".replace(",", ".")),
         ("Ticket médio", m.reais(m.ticket_medio(recorte))),
+        ("Produtos vendidos", f"{m.produtos_vendidos(recorte):,}".replace(",", ".")),
         ("Clientes únicos", m.clientes_unicos(recorte)),
         ("Receita por cliente", m.reais(m.receita_por_cliente(recorte))),
         ("Cancelamento", f"{m.taxa_cancelamento(recorte):.2f}%".replace(".", ",")),
+        ("Receita perdida", m.reais(m.receita_perdida(recorte))),
     ]
-    for inicio in (0, 3):
+    for inicio in range(0, len(cartoes), 3):
         for coluna, (rotulo, valor) in zip(st.columns(3), cartoes[inicio:inicio + 3]):
             coluna.metric(rotulo, valor, border=True)
 
@@ -41,7 +43,12 @@ def painel(df):
     cidades = px.bar(m.top_cidades(recorte), x="receita", y="cidade", orientation="h",
                      title="5 cidades que mais vendem", labels={"cidade": "", "receita": "Receita (R$)"})
     cidades.update_yaxes(autorange="reversed")
-    for grafico in (meses, cidades):
+    canais = px.bar(m.receita_por_canal(recorte), x="canal", y="receita", title="Receita por canal",
+                    labels={"canal": "", "receita": "Receita (R$)"})
+    produtos = px.bar(m.top_produtos(recorte), x="quantidade", y="produto", orientation="h",
+                      title="5 produtos mais vendidos", labels={"produto": "", "quantidade": "Unidades"})
+    produtos.update_yaxes(autorange="reversed")
+    for grafico in (meses, cidades, canais, produtos):
         grafico.update_layout(separators=",.")
         st.plotly_chart(grafico)
 

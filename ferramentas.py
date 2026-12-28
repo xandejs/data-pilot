@@ -19,6 +19,16 @@ def _cidades(df, quantidade=5):
     return {"ranking": [{"cidade": c, "receita": m.reais(r)} for c, r in tabela.itertuples(index=False)]}
 
 
+def _canais(df):
+    return {"canais": [{"canal": c, "receita": m.reais(r)}
+                       for c, r in m.receita_por_canal(df).itertuples(index=False)]}
+
+
+def _produtos(df, quantidade=5):
+    tabela = m.top_produtos(df, max(1, min(int(quantidade), 50)))
+    return {"ranking": [{"produto": p, "unidades": int(u)} for p, u in tabela.itertuples(index=False)]}
+
+
 def _meses(df):
     return {"meses": [{"mes": mes, "receita": m.reais(r)}
                       for mes, r in m.receita_por_mes(df).itertuples(index=False)]}
@@ -29,6 +39,8 @@ REGISTRO = {
     "receita_total": ("Soma, em reais, de quanto se faturou/vendeu.", _dinheiro(m.receita_total), {}),
     "total_pedidos": ("Quantidade de pedidos (vendas) concluídos.",
                       lambda df: {"valor": m.total_pedidos(df)}, {}),
+    "produtos_vendidos": ("Quantas UNIDADES de produtos saíram. Não é o número de pedidos.",
+                          lambda df: {"valor": m.produtos_vendidos(df)}, {}),
     "ticket_medio": ("Valor médio POR PEDIDO (receita / pedidos). Não é por cliente.",
                      _dinheiro(m.ticket_medio), {}),
     "clientes_unicos": ("Quantos clientes diferentes compraram.",
@@ -39,6 +51,12 @@ REGISTRO = {
                           lambda df: {"valor": f"{m.taxa_cancelamento(df):.2f}%".replace(".", ",")}, {}),
     "top_cidades": ("Ranking das cidades que mais vendem, por receita.", _cidades,
                     {"quantidade": {"type": "integer", "description": "Quantas cidades. Padrão: 5."}}),
+    "receita_perdida": ("Valor em reais dos pedidos CANCELADOS: quanto se deixou de faturar.",
+                        _dinheiro(m.receita_perdida), {}),
+    "receita_por_canal": ("Receita de cada canal de venda (site, aplicativo, marketplace, loja física).",
+                          _canais, {}),
+    "top_produtos": ("Ranking dos produtos mais vendidos, em unidades.", _produtos,
+                     {"quantidade": {"type": "integer", "description": "Quantos produtos. Padrão: 5."}}),
     "receita_por_mes": ("Receita de cada mês, para evolução, comparação e melhor ou pior mês.", _meses, {}),
 }
 

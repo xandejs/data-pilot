@@ -6,7 +6,7 @@ import pytest
 import metricas as m
 from agente import ErroDoModelo, responder
 from ferramentas import ESQUEMAS, executar
-from preparo import carregar, limpar, preparar
+from preprocess import carregar, limpar, preparar
 
 
 @pytest.fixture
@@ -18,6 +18,7 @@ def df():
         "cidade": ["Natal", "Natal", "Recife", "Recife", "Natal"],
         "categoria": ["Casa", "Casa", "Moda", "Casa", "Casa"],
         "produto": list("xxyzw"),
+        "canal": ["site", "site", "aplicativo", "site", "aplicativo"],
         "quantidade": [2, 2, 1, 1, 1],
         "preco_unitario": [10.5, 10.5, 30.0, 100.0, 50.0],
         "status": ["CONCLUÍDO", "CONCLUÍDO", " concluido ", "Cancelado", "Pendente"],
@@ -29,11 +30,18 @@ def test_metricas_na_mao(df):
     assert len(df) == 4
     assert m.receita_total(df) == 51.0
     assert m.total_pedidos(df) == 2
+    assert m.produtos_vendidos(df) == 3
     assert m.ticket_medio(df) == 25.5
     assert m.clientes_unicos(df) == 1
     assert m.receita_por_cliente(df) == 51.0
     assert m.taxa_cancelamento(df) == 25.0
     assert m.reais(1234567.5) == "R$ 1.234.567,50"
+
+
+def test_metricas_novas(df):
+    assert m.receita_perdida(df) == 100.0
+    assert m.receita_por_canal(df).values.tolist() == [["aplicativo", 30.0], ["site", 21.0]]
+    assert m.top_produtos(df).values.tolist() == [["x", 2], ["y", 1]]
 
 
 def test_periodo_inclusivo_e_vazio(df):
@@ -78,7 +86,7 @@ def test_salvar_e_ler_preserva_valores(tmp_path):
     original = preparar(destino=destino)
     lido = carregar(destino)
     assert m.receita_total(lido) == m.receita_total(original)
-    assert len(lido) == len(original) > 1000
+    assert len(lido) == len(original) == 29
 
 
 def test_linhas_no_formato_da_aula(tmp_path):
@@ -90,5 +98,7 @@ def test_linhas_no_formato_da_aula(tmp_path):
         "PED-0017,data-invalida,Suporte para Notebook,Utilidades,CLI-085,Belo Horizonte,marketplace,5,146.9,cancelado\n",
         encoding="utf-8")
     df = preparar(origem=cru, destino=tmp_path / "limpo.csv")
-    assert list(df["pedido_id"]) == ["PED-0001", "PED-0002"]
+    assert list(df["pedido_id"]) == ["PED-0001", "PED-0002", "PED-0017"]
+    assert df["data"].isna().sum() == 1
+    assert list(m.receita_por_mes(df)["mes"]) == ["2025-02", "2025-12"]
     assert m.receita_total(df) == 1434.33

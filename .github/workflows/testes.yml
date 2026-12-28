@@ -19,7 +19,7 @@ jobs:
         run: |
           python - <<'PY'
           from agente import responder
-          from preparo import carregar
+          from preprocess import carregar
 
           df = carregar()
           texto, chamadas = responder(df, [{"role": "user", "content": "Qual a receita total?"}])

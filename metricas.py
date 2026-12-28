@@ -23,16 +23,21 @@ def filtrar(df, categoria=None, inicio=None, fim=None):
     return df
 
 
-def concluidos(df):
-    return df[df["status"] == "concluido"]
+def pedidos_concluidos(df):
+    return df[df["status"] == "concluido"].copy()
 
 
 def receita_total(df):
-    return round(float(concluidos(df)["receita"].sum()), 2)
+    return round(float(pedidos_concluidos(df)["receita"].sum()), 2)
 
 
 def total_pedidos(df):
-    return int(concluidos(df)["pedido_id"].nunique())
+    return int(pedidos_concluidos(df)["pedido_id"].nunique())
+
+
+def produtos_vendidos(df):
+    """Unidades vendidas: soma as quantidades, não conta pedidos."""
+    return int(pedidos_concluidos(df)["quantidade"].sum())
 
 
 def ticket_medio(df):
@@ -41,7 +46,7 @@ def ticket_medio(df):
 
 
 def clientes_unicos(df):
-    return int(concluidos(df)["cliente_id"].nunique())
+    return int(pedidos_concluidos(df)["cliente_id"].nunique())
 
 
 def receita_por_cliente(df):
@@ -51,20 +56,37 @@ def receita_por_cliente(df):
 
 def taxa_cancelamento(df):
     """Percentual de pedidos cancelados sobre todos os pedidos (de qualquer status)."""
-    if df.empty:
-        return 0.0
-    return round(float((df["status"] == "cancelado").mean() * 100), 2)
+    total = df["pedido_id"].nunique()
+    cancelados = df.loc[df["status"] == "cancelado", "pedido_id"].nunique()
+    return round(cancelados / total * 100, 2) if total else 0.0
 
 
 def receita_por_mes(df):
-    base = concluidos(df)
-    return (base.groupby(base["data"].dt.strftime("%Y-%m"))["receita"].sum()
+    base = pedidos_concluidos(df)
+    base = base[base["data"].notna()]  # venda sem data válida não entra em nenhum mês
+    return (base.groupby("mes")["receita"].sum()
             .round(2).rename_axis("mes").reset_index())
 
 
 def top_cidades(df, n=5):
-    return (concluidos(df).groupby("cidade")["receita"].sum().round(2)
+    return (pedidos_concluidos(df).groupby("cidade")["receita"].sum().round(2)
             .sort_values(ascending=False).head(n).reset_index())
+
+
+def receita_perdida(df):
+    """Quanto somavam os pedidos cancelados."""
+    return round(float(df.loc[df["status"] == "cancelado", "receita"].sum()), 2)
+
+
+def receita_por_canal(df):
+    return (pedidos_concluidos(df).groupby("canal")["receita"].sum().round(2)
+            .sort_values(ascending=False).reset_index())
+
+
+def top_produtos(df, n=5):
+    """Produtos com mais unidades vendidas."""
+    return (pedidos_concluidos(df).groupby("produto")["quantidade"].sum().astype(int)
+            .sort_values(ascending=False, kind="stable").head(n).reset_index())
 
 
 def reais(valor):
