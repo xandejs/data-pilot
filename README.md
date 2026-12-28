@@ -7,7 +7,7 @@ Painel de vendas em Python que também conversa: você pergunta em português e 
 
 ## Como funciona
 
-1. Os dados de `data/sales.csv` (amostra da aula) são limpos.
+1. Os dados de `data/sales.csv` (dataset cru) são limpos.
 2. O **Painel** mostra as métricas e os gráficos, com filtro por categoria.
 3. Na **Conversa**, o modelo escolhe qual função chamar para responder.
 
