@@ -18,6 +18,15 @@ def _cidades(df, quantidade=5):
     tabela = m.top_cidades(df, max(1, min(int(quantidade), 50)))
     return {"ranking": [{"cidade": c, "receita": m.reais(r)} for c, r in tabela.itertuples(index=False)]}
 
+def _resumo(df):
+    return {
+        "receita_total": m.reais(m.receita_total(df)),
+        "total_pedidos": m.total_pedidos(df),
+        "ticket_medio": m.reais(m.ticket_medio(df)),
+        "produtos_vendidos": m.produtos_vendidos(df),
+        "clientes_unicos": m.clientes_unicos(df),
+        "taxa_cancelamento": f"{m.taxa_cancelamento(df):.2f}%".replace(".", ","),
+    }
 
 def _canais(df):
     return {"canais": [{"canal": c, "receita": m.reais(r)}
@@ -36,6 +45,8 @@ def _meses(df):
 
 # nome: (descrição, função, parâmetros extras)
 REGISTRO = {
+    "resumo_geral": ("Vários indicadores de uma vez. Use só quando pedirem resumo ou visão geral das vendas.",
+                     _resumo, {}),
     "receita_total": ("Soma, em reais, de quanto se faturou/vendeu.", _dinheiro(m.receita_total), {}),
     "total_pedidos": ("Quantidade de pedidos (vendas) concluídos.",
                       lambda df: {"valor": m.total_pedidos(df)}, {}),
